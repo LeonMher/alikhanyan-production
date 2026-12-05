@@ -31,6 +31,11 @@ export const ROUTE_SEO = {
     description:
       "Avos School by Alikhanyan Production — music lessons, teachers, and after-school programs in Yerevan, Armenia.",
   },
+  "/astgheri-gorcaran": {
+    title: "Астхери Горцаран | Детский продюсерский центр — Alikhanyan",
+    description:
+      "«Астхери Горцаран» — детский творческий проект Alikhanyan Production в Ереване: вокал, хореография, актёрское мастерство и блогинг. Заявка на двухмесячную программу.",
+  },
   "/alikhanyan-studio/3d-tour": {
     title: "Alikhanyan Studio 3D Tour | Virtual Walkthrough",
     description:
