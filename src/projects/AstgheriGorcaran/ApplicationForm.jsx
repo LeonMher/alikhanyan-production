@@ -1,12 +1,24 @@
-import { useId, useMemo, useState } from "react";
+import { useId, useState } from "react";
 import { DIRECTIONS, FORM_NAME } from "./copy";
 import {
-  ageInYears,
   formatYerevanDate,
   normalizeArmenianPhone,
+  scrollToApplicationForm,
   validateApplication,
   yerevanTodayISO,
 } from "./formUtils";
+
+const STEP_FIELDS = [
+  ["childName", "dob", "city"],
+  ["parentName", "parentPhone", "parentPhoneExtra"],
+  ["directions"],
+  ["hadExperience", "experienceDetails"],
+  [],
+  [],
+  ["parentConsent", "photoConsent"],
+];
+
+const LAST_STEP = STEP_FIELDS.length - 1;
 
 const EMPTY = {
   childName: "",
@@ -48,10 +60,34 @@ const ApplicationForm = () => {
   const [errors, setErrors] = useState({});
   const [status, setStatus] = useState("idle");
   const [submitError, setSubmitError] = useState("");
+  const [step, setStep] = useState(0);
 
   const todayISO = yerevanTodayISO();
-  const age = useMemo(() => ageInYears(values.dob, todayISO), [values.dob, todayISO]);
   const parentLabel = values.parentName.trim() || "[ФИО]";
+
+  const showStep = (nextStep) => {
+    setStep(nextStep);
+    window.requestAnimationFrame(() => {
+      scrollToApplicationForm();
+      document.getElementById(`${formId}-step-title`)?.focus();
+    });
+  };
+
+  const validateStep = (stepIndex) => {
+    const submittedAt = yerevanTodayISO();
+    const allErrors = validateApplication(values, submittedAt);
+    const stepErrors = {};
+    STEP_FIELDS[stepIndex].forEach((field) => {
+      if (allErrors[field]) stepErrors[field] = allErrors[field];
+    });
+    setErrors(stepErrors);
+    const firstInvalid = STEP_FIELDS[stepIndex].find((field) => stepErrors[field]);
+    if (firstInvalid) {
+      document.getElementById(`${formId}-${firstInvalid}`)?.focus();
+      return false;
+    }
+    return true;
+  };
 
   const setField = (name, value) => {
     setValues((current) => ({ ...current, [name]: value }));
@@ -82,15 +118,13 @@ const ApplicationForm = () => {
   const onSubmit = async (event) => {
     event.preventDefault();
     const submittedAt = yerevanTodayISO();
-    const nextErrors = validateApplication(values, submittedAt);
-    setErrors(nextErrors);
-    setSubmitError("");
-    const firstInvalid = Object.keys(nextErrors)[0];
-    if (firstInvalid) {
-      const node = document.getElementById(`${formId}-${firstInvalid}`);
-      node?.focus();
+    if (step < LAST_STEP) {
+      if (validateStep(step)) showStep(step + 1);
       return;
     }
+
+    if (!validateStep(step)) return;
+    setSubmitError("");
 
     const parentPhone = normalizeArmenianPhone(values.parentPhone);
     const parentPhoneExtra = values.parentPhoneExtra.trim()
@@ -100,9 +134,9 @@ const ApplicationForm = () => {
     const body = new URLSearchParams({
       "form-name": FORM_NAME,
       "bot-field": values.botField,
+      subject: "Новая заявка — Астхери Горцаран",
       childName: values.childName.trim(),
       dob: values.dob,
-      age: ageInYears(values.dob, submittedAt),
       city: values.city.trim(),
       parentName: values.parentName.trim(),
       parentPhone: parentPhone || "",
@@ -165,6 +199,19 @@ const ApplicationForm = () => {
         <h2 className="text-2xl leading-snug text-[#f3d27a] sm:text-3xl">
           Анкета участника — детский творческий проект «Астхери Горцаран»
         </h2>
+        <h3
+          id={`${formId}-step-title`}
+          tabIndex={-1}
+          className="mt-3 text-sm font-semibold tracking-wide text-[#e8c56b] outline-none"
+        >
+          Шаг {step + 1} из {STEP_FIELDS.length}
+        </h3>
+        <div className="mt-2 h-1 overflow-hidden rounded-full bg-[#3a2158]" aria-hidden="true">
+          <div
+            className="h-full rounded-full bg-[#e8c56b]"
+            style={{ width: `${((step + 1) / STEP_FIELDS.length) * 100}%` }}
+          />
+        </div>
         <p className="mt-3 text-[#f6efe2]/80">
           Поля со звёздочкой обязательны. Телефон — в международном формате +374.
         </p>
@@ -182,6 +229,7 @@ const ApplicationForm = () => {
           </label>
         </p>
 
+        {step === 0 && (
         <fieldset className="mt-8 space-y-4">
           <legend className="text-lg text-[#f6efe2]">1. Личные данные участника</legend>
           <div>
@@ -200,36 +248,22 @@ const ApplicationForm = () => {
             />
             {fieldError(`${formId}-childName-error`, errors.childName)}
           </div>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <label htmlFor={`${formId}-dob`} className="mb-1 block text-sm text-[#e8c56b]">
-                Дата рождения *
-              </label>
-              <input
-                id={`${formId}-dob`}
-                type="date"
-                max={todayISO}
-                className={inputClass(errors.dob)}
-                value={values.dob}
-                onChange={(event) => setField("dob", event.target.value)}
-                required
-                aria-invalid={Boolean(errors.dob)}
-                aria-describedby={errors.dob ? `${formId}-dob-error` : undefined}
-              />
-              {fieldError(`${formId}-dob-error`, errors.dob)}
-            </div>
-            <div>
-              <label htmlFor={`${formId}-age`} className="mb-1 block text-sm text-[#e8c56b]">
-                Возраст
-              </label>
-              <input
-                id={`${formId}-age`}
-                className={inputClass(false)}
-                value={age}
-                readOnly
-                aria-readonly="true"
-              />
-            </div>
+          <div>
+            <label htmlFor={`${formId}-dob`} className="mb-1 block text-sm text-[#e8c56b]">
+              Дата рождения *
+            </label>
+            <input
+              id={`${formId}-dob`}
+              type="date"
+              max={todayISO}
+              className={inputClass(errors.dob)}
+              value={values.dob}
+              onChange={(event) => setField("dob", event.target.value)}
+              required
+              aria-invalid={Boolean(errors.dob)}
+              aria-describedby={errors.dob ? `${formId}-dob-error` : undefined}
+            />
+            {fieldError(`${formId}-dob-error`, errors.dob)}
           </div>
           <div>
             <label htmlFor={`${formId}-city`} className="mb-1 block text-sm text-[#e8c56b]">
@@ -248,7 +282,9 @@ const ApplicationForm = () => {
             {fieldError(`${formId}-city-error`, errors.city)}
           </div>
         </fieldset>
+        )}
 
+        {step === 1 && (
         <fieldset className="mt-8 space-y-4">
           <legend className="text-lg text-[#f6efe2]">
             2. Контакты родителя / законного представителя
@@ -312,7 +348,9 @@ const ApplicationForm = () => {
             {fieldError(`${formId}-parentPhoneExtra-error`, errors.parentPhoneExtra)}
           </div>
         </fieldset>
+        )}
 
+        {step === 2 && (
         <fieldset
           id={`${formId}-directions`}
           tabIndex={-1}
@@ -335,7 +373,9 @@ const ApplicationForm = () => {
           </div>
           {fieldError(`${formId}-directions-error`, errors.directions)}
         </fieldset>
+        )}
 
+        {step === 3 && (
         <fieldset className="mt-8">
           <legend className="text-lg text-[#f6efe2]">4. Творческий опыт</legend>
           <p id={`${formId}-hadExperience-label`} className="mt-3 text-[#f6efe2]/90">
@@ -400,7 +440,9 @@ const ApplicationForm = () => {
             </div>
           )}
         </fieldset>
+        )}
 
+        {step === 4 && (
         <fieldset className="mt-8 space-y-4">
           <legend className="text-lg text-[#f6efe2]">5. Расскажи о себе</legend>
           <div>
@@ -431,7 +473,9 @@ const ApplicationForm = () => {
             />
           </div>
         </fieldset>
+        )}
 
+        {step === 5 && (
         <fieldset className="mt-8">
           <legend className="text-lg text-[#f6efe2]">6. Дополнительная информация</legend>
           <label
@@ -448,7 +492,9 @@ const ApplicationForm = () => {
             onChange={(event) => setField("additionalInfo", event.target.value)}
           />
         </fieldset>
+        )}
 
+        {step === 6 && (
         <fieldset className="mt-8 space-y-4">
           <legend className="text-lg text-[#f6efe2]">7. Согласие родителя</legend>
           <label className="flex items-start gap-3">
@@ -512,6 +558,7 @@ const ApplicationForm = () => {
             />
           </div>
         </fieldset>
+        )}
 
         {submitError && (
           <p className="mt-6 text-[#ffb4b4]" role="alert">
@@ -519,22 +566,43 @@ const ApplicationForm = () => {
           </p>
         )}
 
-        <button
-          type="submit"
-          disabled={status === "submitting"}
-          className="mt-8 inline-flex min-h-12 w-full items-center justify-center rounded-full bg-gradient-to-b from-[#f8e2a0] to-[#c4962a] px-8 py-3 text-lg font-bold text-[#2a1608] disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
-        >
-          {status === "submitting" ? "Отправляем…" : "Отправить заявку"}
-        </button>
+        <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:justify-between">
+          {step > 0 ? (
+            <button
+              type="button"
+              onClick={() => showStep(step - 1)}
+              className="inline-flex min-h-12 items-center justify-center rounded-full border border-[#e8c56b] px-8 py-3 text-lg font-bold text-[#f3d27a]"
+            >
+              Назад
+            </button>
+          ) : (
+            <span />
+          )}
+          <button
+            type="submit"
+            disabled={status === "submitting"}
+            className="inline-flex min-h-12 items-center justify-center rounded-full bg-gradient-to-b from-[#f8e2a0] to-[#c4962a] px-8 py-3 text-lg font-bold text-[#2a1608] disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {status === "submitting"
+              ? "Отправляем…"
+              : step < LAST_STEP
+                ? "Далее"
+                : "Отправить заявку"}
+          </button>
+        </div>
 
-        <p className="mt-8 leading-relaxed text-[#f6efe2]/85">
-          Добро пожаловать в «Астхери Горцаран»! Твоя мечта может стать началом большой
-          творческой истории!
-        </p>
-        <p className="mt-4 text-sm uppercase tracking-wide text-[#e8c56b]">
-          Мы готовим будущих звёзд — мы создаём юных артистов! «Астхери Горцаран» — место,
-          где раскрываются таланты и начинаются большие мечты.
-        </p>
+        {step === LAST_STEP && (
+          <>
+            <p className="mt-8 leading-relaxed text-[#f6efe2]/85">
+              Добро пожаловать в «Астхери Горцаран»! Твоя мечта может стать началом большой
+              творческой истории!
+            </p>
+            <p className="mt-4 text-sm uppercase tracking-wide text-[#e8c56b]">
+              Мы готовим будущих звёзд — мы создаём юных артистов! «Астхери Горцаран» — место,
+              где раскрываются таланты и начинаются большие мечты.
+            </p>
+          </>
+        )}
       </form>
     </section>
   );
