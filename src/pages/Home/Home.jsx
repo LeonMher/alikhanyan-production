@@ -1,5 +1,5 @@
 import "./Home.css";
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import MusicLoader from "../../components/MusicLoader";
 import ProductionLogo from "../../assets/logos/alikhanyans_project.png";
 import Studio from "../../assets/logos/alikhanyans_studio.png";
@@ -30,40 +30,42 @@ const Home = () => {
       <p className="sr-only">
         Alikhanyan (Ալիխանյան) is the official website of Alikhanyan Production
         in Yerevan, Armenia: Alikhanyan&apos;s Project Orchestra, Alikhanyan
-        Studio recording rooms, and Avos School music lessons. Phone:
-        055-241-333. Address: Mashtots Avenue 8/11.
+        Studio recording rooms, Avos School music lessons, and Astgheri Gorcaran
+        (Астхери Горцаран), a children&apos;s producer center. Phone: 055-241-333.
+        Address: Mashtots Avenue 8/11.
       </p>
-      <div className="flex flex-col md:flex-row w-full justify-around md:items-around items-center">
-        <div className="flex flex-row md:flex-col gap-[50px] items-center">
-          <Link to="/alikhanyans-project" aria-label="Alikhanyan's Project Orchestra">
-            <img
-              className="w-[100px] md:w-[210px] logo-hover-scale cursor-pointer"
-              src={ProductionLogo}
-              alt="Alikhanyan's Project Orchestra"
-            />
-          </Link>
-        </div>
-
-        <div className="flex flex-row md:flex-col gap-[50px] justify-center items-center">
-          <Link to="/alikhanyan-studio" aria-label="Alikhanyan Studio">
-            <img
-              className="md:w-[500px] w-[150px] logo-hover-scale cursor-pointer"
-              src={Studio}
-              alt="Alikhanyan Studio music rooms"
-            />
-          </Link>
-        </div>
-        <div>
-          <div className="flex flex-row gap-[50px] md:flex-col justify-center items-center">
-            <Link to="/avosschool" aria-label="Avos School">
-              <img
-                className="md:w-[250px] w-[140px] logo-hover-scale cursor-pointer"
-                src={AvosSchoolLogo}
-                alt="Avos School music education"
-              />
-            </Link>
-          </div>
-        </div>
+      <div className="flex w-full max-w-[1400px] flex-wrap items-center justify-center gap-x-8 gap-y-8 px-4 py-8 md:gap-x-14">
+        <Link to="/alikhanyans-project" aria-label="Alikhanyan's Project Orchestra">
+          <img
+            className="w-[120px] logo-hover-scale cursor-pointer md:w-[210px]"
+            src={ProductionLogo}
+            alt="Alikhanyan's Project Orchestra"
+          />
+        </Link>
+        <Link to="/alikhanyan-studio" aria-label="Alikhanyan Studio">
+          <img
+            className="w-[160px] logo-hover-scale cursor-pointer md:w-[420px] xl:w-[500px]"
+            src={Studio}
+            alt="Alikhanyan Studio music rooms"
+          />
+        </Link>
+        <Link to="/avosschool" aria-label="Avos School">
+          <img
+            className="w-[130px] logo-hover-scale cursor-pointer md:w-[230px]"
+            src={AvosSchoolLogo}
+            alt="Avos School music education"
+          />
+        </Link>
+        <Link
+          to="/astgheri-gorcaran"
+          aria-label="Астхери Горцаран — детский продюсерский центр"
+        >
+          <img
+            className="w-[140px] logo-hover-scale cursor-pointer md:w-[230px]"
+            src="/astgheri-gorcaran/logo.jpg"
+            alt="Астхери Горцаран — детский продюсерский центр"
+          />
+        </Link>
       </div>
     </div>
   );

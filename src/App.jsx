@@ -9,6 +9,7 @@ import TeacherDetails from "./projects/AvosSchool/Teachers/TeacherDetails";
 import ThreeDTour from "./projects/AlikhanyanStudio/3D_Tour/ThreeDTour";
 import SchoolThreeDTour from "./projects/AvosSchool/3D_Tour/SchoolThreeDTour";
 import AboutDetails from "./projects/AlikhanyansProject/About/AboutDetails";
+import AstgheriGorcaran from "./projects/AstgheriGorcaran/Main";
 import Seo from "./seo/Seo";
 
 function App() {
@@ -26,6 +27,7 @@ function App() {
           <Route path="/avosschool/3d-tour" element={<SchoolThreeDTour />} />
           <Route path="/avoschool/teacher/:teacherId" element={<TeacherDetails />} />
           <Route path="/about-details" element={<AboutDetails />} />
+          <Route path="/astgheri-gorcaran" element={<AstgheriGorcaran />} />
         </Routes>
       </BrowserRouter>
     </>
